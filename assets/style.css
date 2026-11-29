@@ -103,3 +103,8 @@ main{max-width:var(--max);margin:0 auto;padding:0 var(--gutter)}
  .pager .next{text-align:left;margin-left:0}
  .site-footer{justify-items:center;padding:28px var(--gutter) 36px;gap:8px}
 }
+/* Imagens dentro dos textos */
+.post-body figure{margin:2em 0}
+.post-body figure img{width:100%;height:auto;display:block}
+.post-body figcaption{font-size:1rem;margin-top:.5em;opacity:.85;font-style:italic}
+@media (min-width:900px){.post-body figure{margin-left:-8%;margin-right:-8%}}

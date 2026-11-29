@@ -67,7 +67,7 @@ for p in d:
     if not os.path.exists(os.path.join(out, cover)):
         cover = None
     ex = re.sub(r'</?p>', '', clean(p['excerpt'])).strip()
-    post = dict(title=p['title'], slug=slug, date=p['date'], body=clean(p['html']), excerpt=ex, cover=cover, en=None)
+    post = dict(title=p['title'], slug=slug, date=p['date'], body=clean(p['html']), excerpt=ex, cover=cover, en=None, caps=p.get('img_captions', []))
     posts.append(post)
     by_title[p['title']] = post
 
@@ -92,6 +92,43 @@ if extra_dir:
             post['en']['excerpt'] = meta['excerpts'][post['title']]
         if post['en'] and post['slug'] == 'baan-2023':
             post['en']['body'] = re.sub(r'<p>Apesar de não deixar.*?</p>', meta['baan_paragraph'], post['en']['body'], flags=re.S)
+CAP_EN = {'Ficção Americana, de Cord Jefferson': 'American Fiction, by Cord Jefferson', 'Desconhecidos, de Andrew Haigh': 'All of Us Strangers, by Andrew Haigh'}
+MARK = re.compile(r'<p>\[\[IMG (\d+)\]\]</p>\n?')
+
+
+def figure(post, k, lang):
+    cap = post['caps'][k] if k < len(post['caps']) else ''
+    if lang == 'en':
+        cap = CAP_EN.get(cap, cap)
+    fc = f'<figcaption>{H.escape(cap)}</figcaption>' if cap else ''
+    return f'<figure><img src="{{ROOT}}assets/img/textos/{post["slug"]}-{k}.webp" alt="" loading="lazy">{fc}</figure>\n'
+
+
+def with_images(post, lang):
+    if lang == 'pt':
+        return MARK.sub(lambda m: figure(post, int(m.group(1)), 'pt'), post['body'])
+    # inglês: as imagens entram na mesma posição relativa (por parágrafos) que têm no texto português
+    pt_blocks = re.findall(r'<p>.*?</p>', post['body'], re.S)
+    marks = [(i, int(MARK.match(b + '\n').group(1))) for i, b in enumerate(pt_blocks) if MARK.match(b + '\n')]
+    if not marks:
+        return post['en']['body']
+    total = max(len(pt_blocks) - len(marks), 1)
+    en_blocks = re.split(r'(?<=</p>)\n?', post['en']['body'])
+    en_blocks = [b for b in en_blocks if b.strip()]
+    inserts = {}
+    for i, k in marks:
+        text_before = sum(1 for b in pt_blocks[:i] if not MARK.match(b + '\n'))
+        pos = round(text_before / total * len(en_blocks))
+        inserts.setdefault(pos, []).append(k)
+    out = []
+    for j in range(len(en_blocks) + 1):
+        for k in inserts.get(j, []):
+            out.append(figure(post, k, 'en').strip())
+        if j < len(en_blocks):
+            out.append(en_blocks[j])
+    return '\n'.join(out)
+
+
 posts.sort(key=lambda x: x['date'], reverse=True)
 en_posts = [p for p in posts if p['en']]
 
@@ -223,7 +260,7 @@ for lang, plist, root in (('pt', posts, ''), ('en', en_posts, 'en/')):
         body = f'''<article class="post">
   <header><time datetime="{p["date"]}">{fdate(p["date"], lang)}</time><h1>{H.escape(ptitle(p, lang))}</h1></header>
   <div class="post-body">
-{p['body'] if lang == 'pt' else p['en']['body']}
+{with_images(p, lang).replace('{ROOT}', rr)}
   </div>
   {pag}
 </article>'''
