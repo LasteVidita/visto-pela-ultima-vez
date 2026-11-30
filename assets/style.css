@@ -76,7 +76,7 @@ main{max-width:var(--max);margin:0 auto;padding:0 var(--gutter)}
  .nav-right{justify-content:center}
  .hero,.contact{grid-template-columns:1fr}
  .card{grid-template-columns:1fr;gap:14px}
- .card-img img,.card-img--empty{aspect-ratio:16/10}
+ .card-img img,.card-img--empty{aspect-ratio:1/1}
  .post-body{font-size:1.25rem}
  .contact-form{margin-top:0}
  .contact-form .row{grid-template-columns:1fr}
